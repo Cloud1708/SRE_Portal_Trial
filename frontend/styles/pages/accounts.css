@@ -1,0 +1,77 @@
+@layer components {
+    .accounts-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; margin:0 0 1.2rem; }
+    .accounts-heading .eyebrow { margin:0 0 .3rem; font-size:.6rem; }
+    .accounts-heading h1 { margin:0 0 .35rem; font-size:clamp(1.8rem,2.4vw,2.25rem); }
+    .accounts-heading .lead { margin:0; font-size:.92rem; }
+    .accounts-directory { padding:1.1rem; }
+    .accounts-directory-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.9rem; }
+    .accounts-directory-heading h2 { margin:0 0 .18rem; font-size:1.05rem; }
+    .accounts-directory-heading p { margin:0; font-size:.77rem; }
+    .accounts-search { display:flex; align-items:center; gap:.45rem; }
+    .accounts-search input { width:min(18rem,30vw); margin:0; padding:.58rem .7rem; font-size:.78rem; }
+    .accounts-search .button { padding:.55rem .75rem; font-size:.75rem; }
+    .accounts-search .accounts-add-account { flex:none; }
+    .accounts-clear-search { font-size:.74rem; font-weight:650; }
+    .accounts-table-wrap { overflow-x:auto; }
+    .accounts-table { width:100%; border-collapse:collapse; text-align:left; }
+    .accounts-table th { padding:.65rem .75rem; border-bottom:1px solid var(--line); color:var(--muted); font-size:.62rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+    .accounts-table td { padding:.75rem; border-bottom:1px solid var(--line); color:var(--text); font-size:.78rem; vertical-align:middle; }
+    .accounts-table tbody tr:last-child td { border-bottom:0; }
+    .accounts-table td strong,.accounts-table td small { display:block; }
+    .accounts-table td strong { color:var(--heading); font-size:.8rem; }
+    .accounts-table td small { margin-top:.15rem; color:var(--muted); font-size:.69rem; }
+    .accounts-roles { display:flex; flex-wrap:wrap; gap:.3rem; }
+    .accounts-role { padding:.2rem .45rem; border:1px solid var(--line); border-radius:999px; background:var(--surface-soft); color:var(--heading); font-size:.65rem; font-weight:650; }
+    .accounts-status { display:inline-flex; align-items:center; gap:.35rem; font-size:.7rem; font-weight:700; white-space:nowrap; }
+    .accounts-status::before { width:6px; height:6px; border-radius:50%; background:currentColor; content:""; }
+    .accounts-status.is-active { color:#19805c; }
+    .accounts-status.is-inactive { color:var(--muted); }
+    .accounts-edit-link { font-size:.73rem; font-weight:750; }
+    .accounts-empty { padding:2.5rem 1rem; text-align:center; }
+    .accounts-empty strong { color:var(--heading); }
+    .accounts-empty p { margin:.25rem 0 0; color:var(--muted); font-size:.82rem; }
+    .accounts-pagination { display:flex; align-items:center; justify-content:center; gap:1rem; margin-top:.9rem; padding-top:.8rem; border-top:1px solid var(--line); color:var(--muted); font-size:.74rem; }
+    .accounts-pagination a { font-weight:700; }
+    .account-role-fieldset legend { display:block; margin-bottom:.28rem; color:var(--heading); font-size:.82rem; font-weight:700; }
+    .account-editor { container-type: inline-size; }
+    .account-editor-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+    .account-editor-section { display: grid; min-width: 0; gap: .85rem; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
+    .account-editor-section h2 { display: flex; align-items: center; gap: .45rem; margin: 0; color: var(--heading); font-size: .95rem; }
+    .account-editor-section h2 svg, .account-password-toggle svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .account-required { color: var(--accent-strong); }
+    .account-field-help { color: var(--muted); font-size: .7rem; font-weight: 400; }
+    .account-field-help ul { margin: .15rem 0 0; padding-inline-start: 1rem; }
+    .account-password { position: relative; }
+    .account-password:has(.account-password-toggle:not([hidden])) input { padding-inline-end: 2.6rem; }
+    .account-password-toggle { position: absolute; inset-block: .15rem; inset-inline-end: .15rem; display: grid; place-items: center; width: 2.15rem; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--accent-strong); cursor: pointer; }
+    .account-password-toggle:hover { background: var(--accent-soft); }
+    .account-password-toggle[hidden], .account-password-slash { display: none; }
+    .account-password input[type="text"] + .account-password-toggle .account-password-slash { display: inline; }
+    @container (max-width: 57rem) {
+        .account-editor-columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @container (max-width: 34rem) {
+        .account-editor-section .report-form-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .account-active-option input { display:inline-block; width:auto; margin:0; accent-color:var(--accent); }
+    .account-active-option { display:flex; align-items:center; gap:.55rem; width:fit-content; padding:.65rem .8rem; border:1px solid var(--line); border-radius:11px; background:var(--surface-soft); }
+    .account-active-option strong,.account-active-option small { display:block; }
+    .account-active-option strong { color:var(--heading); font-size:.76rem; }
+    .account-active-option small { color:var(--muted); font-size:.68rem; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media(max-width:900px) {
+        .accounts-directory-heading { align-items:flex-start; flex-direction:column; }
+        .accounts-search { width:100%; }
+        .accounts-search input { width:auto; flex:1; }
+    }
+    @media(max-width:600px) {
+        .accounts-directory { padding:.85rem; }
+        .accounts-table { min-width:640px; }
+    }
+}
+
+@layer components {
+    .account-status-switch { cursor:pointer; gap:1rem; flex-wrap:wrap; max-width:100%; }
+    .account-status-switch .resource-publish-track { min-width:5.75rem; }
+    .account-status-switch .resource-publish-switch input { width:100%; }
+}

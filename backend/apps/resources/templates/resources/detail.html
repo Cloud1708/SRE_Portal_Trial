@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'js/resource-audience.js' %}?v=mentor-sharing" defer></script><script src="{% static 'js/resource-preview.js' %}" defer></script>{% endblock %}
+{% block title %}{{ resource.title }} | SRE Intern Portal{% endblock %}
+{% block body_class %} resource-workspace{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-detail-page resource-detail-page" data-library-role="{% if is_portal_admin %}admin{% elif mentor_only %}mentor{% else %}intern{% endif %}" {% if resource.mentor_id %}data-mentor-resource{% endif %} data-library-item="{{ resource.pk }}" data-library-title="{{ resource.title }}" data-library-home="{% url 'resources:home' %}">
+    <article class="panel report-content-card resource-detail">
+        <header class="reporting-heading resource-detail-heading">
+            <div>
+                <div class="resource-tags">
+                    <span class="report-status">{{ resource.resource_type|default:resource.get_kind_display }}</span>
+                    {% if can_edit_resource %}{% include "resources/status.html" %}{% endif %}
+                </div>
+                <div class="resource-detail-field">
+                    <span class="resource-detail-label">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M12 4v16m-4 0h8"/></svg>
+                        Title
+                    </span>
+                    <h1>{{ resource.title }}</h1>
+                </div>
+                {% if resource.description %}
+                    <div class="resource-detail-field">
+                        <span class="resource-detail-label">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h14M5 20h8"/></svg>
+                            Description
+                        </span>
+                        <p>{{ resource.description }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        </header>
+        <nav class="resource-detail-actions" aria-label="Resource actions">
+            <a class="button button-quiet resource-detail-back" href="{% url 'resources:home' %}">← Back to library</a>
+            {% if resource.kind == 'document' %}
+                <a class="button" href="{% url 'resources:download' resource.pk %}">Download file</a>
+            {% elif resource.kind == 'link' %}
+                <a class="button" href="{{ resource.link }}" target="_blank" rel="noopener noreferrer">Open website ↗</a>
+                <button type="button" class="button button-quiet" data-resource-website data-url="{{ resource.link }}">Preview website</button>
+            {% endif %}
+            {% if can_edit_resource %}
+                <a class="button button-quiet" href="{% url 'resources:edit' resource.pk %}">Edit resource</a>
+            {% endif %}
+        </nav>
+        {% if resource.kind == 'guide' %}
+            <section class="resource-reading-panel"><h2>Guide</h2><div class="resource-guide">{{ resource.guide }}</div></section>
+        {% elif resource.kind == 'document' %}
+            {% include "resources/file_preview.html" %}
+        {% endif %}
+    </article>
+</section>
+{% if resource.kind == 'link' %}{% include "resources/website_dialog.html" %}{% endif %}
+{% endblock %}

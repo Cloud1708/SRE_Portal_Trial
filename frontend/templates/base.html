@@ -1,0 +1,247 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="{% if user.is_authenticated %}{{ user.theme_mode|default:'light' }}{% elif workspace_branding %}{{ workspace_branding.theme_mode|default:'light' }}{% else %}light{% endif %}" style="--brand-primary: {% if user.is_authenticated %}{{ user.primary_color|default:'#293766' }}{% elif workspace_branding %}{{ workspace_branding.primary_color|default:'#293766' }}{% else %}#293766{% endif %}; --brand-secondary: {% if user.is_authenticated %}{{ user.secondary_color|default:'#0b56c3' }}{% elif workspace_branding %}{{ workspace_branding.secondary_color|default:'#0b56c3' }}{% else %}#0b56c3{% endif %}; --page-background: {% if user.is_authenticated %}{{ user.background_color|default:'#ffffff' }}{% elif workspace_branding %}{{ workspace_branding.background_color|default:'#ffffff' }}{% else %}#ffffff{% endif %};">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SRE Intern Portal{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261216-five-subtasks">
+    <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+    <script src="{% static 'js/pose-set-controller.js' %}?v=20261209-vector-articulation-10" defer></script>
+    <script src="{% static 'js/portal-dialogs.js' %}?v=20261209-pose-dialogs" defer></script>
+    <script src="{% static 'js/portal-companion.js' %}?v=20261216-reports" defer></script>
+    <script src="{% static 'js/field-icons.js' %}" defer></script>
+    {% if task_alerts_enabled %}
+        <script src="{% static 'js/task-alerts.js' %}" data-user="{{ user.pk }}" data-url="{% url 'tasks:alerts' %}" defer></script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}has-sidebar{% endif %}{% block body_class %}{% endblock %}" data-color-scheme="brand" data-theme="{% if user.is_authenticated %}{{ user.theme_mode|default:'light' }}{% elif workspace_branding %}{{ workspace_branding.theme_mode|default:'light' }}{% else %}light{% endif %}" data-primary-color="{% if user.is_authenticated %}{{ user.primary_color|default:'#293766' }}{% elif workspace_branding %}{{ workspace_branding.primary_color|default:'#293766' }}{% else %}#293766{% endif %}" data-secondary-color="{% if user.is_authenticated %}{{ user.secondary_color|default:'#0b56c3' }}{% elif workspace_branding %}{{ workspace_branding.secondary_color|default:'#0b56c3' }}{% else %}#0b56c3{% endif %}" data-background-color="{% if user.is_authenticated %}{{ user.background_color|default:'#ffffff' }}{% elif workspace_branding %}{{ workspace_branding.background_color|default:'#ffffff' }}{% else %}#ffffff{% endif %}" data-font-size="{% if user.is_authenticated %}{{ user.font_size|default:'medium' }}{% elif workspace_branding %}{{ workspace_branding.font_size|default:'medium' }}{% else %}medium{% endif %}" data-heading-font="{% if user.is_authenticated %}{{ user.heading_font|default:'system' }}{% elif workspace_branding %}{{ workspace_branding.heading_font|default:'system' }}{% else %}system{% endif %}" data-body-font="{% if user.is_authenticated %}{{ user.body_font|default:'system' }}{% elif workspace_branding %}{{ workspace_branding.body_font|default:'system' }}{% else %}system{% endif %}" hx-headers='{"X-CSRFToken":"{{ csrf_token }}"}'>
+    {% block page_loader %}
+    <dialog id="portal-loader" class="portal-loader" aria-label="Portal loading" {% if user.is_authenticated %}data-signed-in{% endif %}>
+        <svg class="portal-loader-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+            <g class="portal-loader-ray">
+                <path d="m24 5 8 8 8-8"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="M45 6v11h12"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="m59 24-8 8 8 8"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="M57 45H45v12"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="m24 59 8-8 8 8"/>
+            </g>
+            <g class="portal-loader-ray portal-loader-ray-secondary">
+                <path d="M17 35h12v12"/>
+                <path d="m9 52 10-10a2.6 2.6 0 0 1 3.7 3.7L12 56v-4z" fill="currentColor" stroke="none"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="m5 24 8 8-8 8"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="M7 17h11V6"/>
+            </g>
+        </svg>
+        <p role="status">Loading portal…</p>
+    </dialog>
+    <script src="{% static 'js/portal-loader.js' %}?v=20261214-sidebar"></script>
+    {% endblock %}
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <a class="brand" href="{% url 'dashboard' %}">
+            {% if workspace_branding and workspace_branding.company_logo %}<img class="brand-logo brand-logo-custom" src="{% url 'accounts:workspace_logo' %}" alt="Company logo">
+            {% else %}<img class="brand-logo brand-logo-default" src="{% static 'images/etap-logo.png' %}" alt="eTap Finance logo">{% endif %}
+            <span class="brand-copy"><span data-brand-website-name>{% if workspace_branding %}{{ workspace_branding.website_name|default:'Intern Portal' }}{% else %}Intern Portal{% endif %}</span><small data-brand-website-tagline>{% if workspace_branding %}{{ workspace_branding.website_tagline|default:'eTap internship workspace' }}{% else %}eTap internship workspace{% endif %}</small></span>
+        </a>
+        {% if user.is_authenticated %}{% include "notifications/partials/bell.html" %}{% endif %}
+    </header>
+
+    {% if user.is_authenticated %}
+    <aside class="portal-sidebar" id="portal-sidebar" aria-label="Portal navigation">
+        <div class="sidebar-header">
+            <span class="sidebar-title" aria-hidden="true">Workspace</span>
+            <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="portal-sidebar" aria-label="Expand navigation">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <rect x="3" y="4" width="18" height="16" rx="3"/>
+                    <path d="M8.5 4v16"/>
+                    <path class="sidebar-toggle-chevron" d="m13 9 3 3-3 3"/>
+                </svg>
+            </button>
+        </div>
+        <nav class="sidebar-nav" id="primary-navigation" aria-label="Main navigation">
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' and request.GET.view != 'freedom-wall' %}is-active{% endif %}" href="{% url 'dashboard' %}" aria-label="Home" title="Home" {% if request.resolver_match.url_name == 'dashboard' and request.GET.view != 'freedom-wall' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v9.5a1 1 0 0 1-1 1h-5.2v-6.2h-4.6v6.2H4.5a1 1 0 0 1-1-1z"/><path d="M8.5 20.5v-6.2h7v6.2"/></svg><span class="sidebar-label">Home</span><span class="sidebar-tooltip" aria-hidden="true">Home</span>
+            </a>
+            {% if is_portal_admin %}{% firstof "Resource Management" as resources_label %}{% else %}{% firstof "Resources" as resources_label %}{% endif %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'resources' %}is-active{% endif %}" href="{% url 'resources:home' %}" aria-label="{{ resources_label }}" title="{{ resources_label }}" {% if request.resolver_match.namespace == 'resources' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></svg><span class="sidebar-label">{{ resources_label }}</span><span class="sidebar-tooltip" aria-hidden="true">{{ resources_label }}</span>
+            </a>
+            {% if can_access_tasks %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'tasks' %}is-active{% endif %}" href="{% url 'tasks:home' %}" aria-label="Task Management" title="Task Management" {% if request.resolver_match.namespace == 'tasks' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="m8 11 3 3 5-5"/></svg><span class="sidebar-label">Task Management</span><span class="sidebar-tooltip" aria-hidden="true">Task Management</span>
+            </a>
+            {% endif %}
+            {% if can_access_tasks %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'scheduling' %}is-active{% endif %}" href="{% url 'scheduling:home' %}" aria-label="Intern Schedule" title="Intern Schedule" {% if request.resolver_match.namespace == 'scheduling' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2"/></svg><span class="sidebar-label">Intern Schedule</span><span class="sidebar-tooltip" aria-hidden="true">Intern Schedule</span>
+            </a>
+            {% endif %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'reporting' %}is-active{% endif %}" href="{% url 'reporting:home' %}" aria-label="Reports" title="Reports" {% if request.resolver_match.namespace == 'reporting' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5M8 16l2.5-2.5 2 1.5 3.5-4"/></svg><span class="sidebar-label">Reports</span><span class="sidebar-tooltip" aria-hidden="true">Reports</span>
+            </a>
+            {% if is_portal_admin or can_access_tasks and not mentor_only %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'sandbox' %}is-active{% endif %}" href="{% url 'sandbox:home' %}" aria-label="Sandbox" title="Sandbox" {% if request.resolver_match.namespace == 'sandbox' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h6l2 2h8v8H4z"/><path d="M4 8.5v-2h6l2 2M8 15h2l1.2 1.5h2.4L15 15h2"/></svg><span class="sidebar-label">Sandbox</span><span class="sidebar-tooltip" aria-hidden="true">Sandbox</span>
+            </a>
+            {% endif %}
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' and request.GET.view == 'freedom-wall' %}is-active{% endif %}" href="{% url 'dashboard' %}?view=freedom-wall" aria-label="Freedom Wall" title="Freedom Wall" {% if request.resolver_match.url_name == 'dashboard' and request.GET.view == 'freedom-wall' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5"/></svg><span class="sidebar-label">Freedom Wall</span><span class="sidebar-tooltip" aria-hidden="true">Freedom Wall</span>
+            </a>
+            {% if is_portal_admin %}
+            <span class="sidebar-divider" role="separator"></span>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'home' %}is-active{% endif %}" href="{% url 'accounts:home' %}" aria-label="User management" title="User management" {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.5a5.5 5.5 0 0 1 11 0V19zM16 5.5a3 3 0 0 1 0 5.8M17 14a4.5 4.5 0 0 1 3.5 4.4V19h-3"/></svg><span class="sidebar-label">User management</span><span class="sidebar-tooltip" aria-hidden="true">User management</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'audit' %}is-active{% endif %}" href="{% url 'audit:home' %}" aria-label="Audit trail" title="Audit trail" {% if request.resolver_match.namespace == 'audit' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7v5c0 4.5-3.3 7.4-8 9-4.7-1.6-8-4.5-8-9V7z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg><span class="sidebar-label">Audit trail</span><span class="sidebar-tooltip" aria-hidden="true">Audit trail</span>
+            </a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <a class="sidebar-profile {% if request.resolver_match.url_name == 'ui_settings' or request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %}is-active{% endif %}" href="{% url 'accounts:ui_settings' %}" aria-label="Profile and UI settings" title="Profile and UI settings" {% if request.resolver_match.url_name == 'ui_settings' %}aria-current="page"{% endif %}>
+                {% if user.avatar %}<img class="profile-avatar" src="{% url 'accounts:avatar' %}" alt="">
+                {% else %}<span class="profile-avatar">{{ user.first_name|default:user.username|first|upper }}</span>{% endif %}
+                <span class="sidebar-label">Profile &amp; UI settings</span><span class="sidebar-tooltip" aria-hidden="true">Profile &amp; UI settings</span>
+            </a>
+            <form class="sidebar-logout-form" method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button class="sidebar-logout" type="submit" aria-label="Log out" title="Log out">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg><span class="sidebar-label">Log out</span><span class="sidebar-tooltip" aria-hidden="true">Log out</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+    {% endif %}
+
+    <main id="main" class="{% block main_class %}{% if user.is_authenticated %}page-shell{% else %}container{% endif %}{% endblock %}">
+        {% if user.is_authenticated %}
+        {% load portal_navigation %}
+        {% portal_breadcrumbs as trail %}
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumbs">
+                {% if request.resolver_match.namespace == 'reporting' %}
+                    <li><a href="{% url 'dashboard' %}">Workspace</a></li>
+                    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><span aria-current="page">Reports</span></li>
+                {% elif request.resolver_match.namespace == 'sandbox' %}
+                    <li><a href="{% url 'dashboard' %}">Workspace</a></li>
+                    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><span aria-current="page">Sandbox</span></li>
+                {% elif request.resolver_match.url_name == 'dashboard' and request.GET.view == 'freedom-wall' %}
+                    <li><a href="{% url 'dashboard' %}">Workspace</a></li>
+                    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><span aria-current="page">Freedom Wall</span></li>
+                {% else %}
+                {% for label, url in trail %}
+                    <li>
+                        {% if not forloop.first %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>{% endif %}
+                        {% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+                {% endif %}
+            </ol>
+        </nav>
+        {% endif %}
+        {% for message in messages %}<div class="portal-message-source" data-portal-message data-message-level="{{ message.tags|default:'info' }}" data-message-text="{{ message|escape }}" hidden></div>{% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+    {% block footer %}<footer class="site-footer">SRE Intern Portal</footer>{% endblock %}
+    {% if user.is_authenticated %}{% include "components/mascot_companion.html" %}{% endif %}
+    {% include "components/portal_dialog.html" %}
+    {% if user.is_authenticated %}
+    <script>
+        (() => {
+            const sidebar = document.querySelector('.portal-sidebar');
+            const toggle = document.querySelector('.sidebar-toggle');
+            if (!sidebar || !toggle) return;
+            const body = document.body;
+            const nav = sidebar.querySelector('.sidebar-nav');
+            const links = nav.querySelectorAll('a.sidebar-link');
+            const active = nav.querySelector('.is-active');
+            // Reveal white copies only inside the sliding blue background.
+            const highlight = document.createElement('div');
+            highlight.className = 'sidebar-highlight';
+            highlight.setAttribute('aria-hidden', 'true');
+            highlight.inert = true;
+            const track = document.createElement('div');
+            track.className = 'sidebar-highlight-track';
+            highlight.append(track);
+            const moveHighlight = (link) => {
+                highlight.hidden = !link;
+                if (!link) return;
+                highlight.style.height = link.offsetHeight + 'px';
+                highlight.style.setProperty('--slide-y', link.offsetTop + 'px');
+            };
+            const restoreHighlight = () => moveHighlight(
+                nav.querySelector('a.sidebar-link:hover') ||
+                nav.querySelector('a.sidebar-link:focus-visible') || active
+            );
+            links.forEach((link) => {
+                link.draggable = false;
+                const row = document.createElement('span');
+                row.className = 'sidebar-link';
+                link.querySelectorAll('svg, .sidebar-label').forEach((item) => row.append(item.cloneNode(true)));
+                track.append(row);
+                link.addEventListener('pointerenter', () => moveHighlight(link));
+                link.addEventListener('pointerleave', (event) => {
+                    if (!event.relatedTarget?.closest?.('a.sidebar-link')) {
+                        moveHighlight(nav.querySelector('a.sidebar-link:focus-visible') || active);
+                    }
+                });
+                link.addEventListener('focus', () => moveHighlight(link));
+            });
+            nav.append(highlight);
+            const alignRows = () => {
+                links.forEach((link, index) => {
+                    track.children[index].style.top = link.offsetTop + 'px';
+                });
+                restoreHighlight();
+            };
+            alignRows();
+            new ResizeObserver(alignRows).observe(nav);
+            nav.addEventListener('focusout', () => requestAnimationFrame(restoreHighlight));
+            const storageKey = 'sre-portal-sidebar-expanded';
+            let expanded = false;
+            try { expanded = localStorage.getItem(storageKey) === 'true'; } catch (_) {}
+
+            const setExpanded = (value) => {
+                document.body.classList.toggle('sidebar-expanded', value);
+                toggle.setAttribute('aria-expanded', String(value));
+                toggle.setAttribute('aria-label', value ? 'Collapse navigation' : 'Expand navigation');
+            };
+            setExpanded(expanded);
+            toggle.addEventListener('click', () => {
+                expanded = toggle.getAttribute('aria-expanded') !== 'true';
+                setExpanded(expanded);
+                try { localStorage.setItem(storageKey, String(expanded)); } catch (_) {}
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+                    expanded = false;
+                    setExpanded(false);
+                    toggle.focus();
+                }
+            });
+            document.addEventListener('click', (event) => {
+                if (window.matchMedia('(max-width: 700px)').matches && body.classList.contains('sidebar-expanded') && event.target === body) {
+                    expanded = false;
+                    setExpanded(false);
+                    try { localStorage.setItem(storageKey, 'false'); } catch (_) {}
+                }
+            });
+        })();
+    </script>
+    {% endif %}
+</body>
+</html>

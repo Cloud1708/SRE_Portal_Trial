@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if previous %}Revise rotation{% else %}Create rotation{% endif %} | Intern Schedule{% endblock %}
+{% block body_class %} schedule-workspace{% endblock %}
+{% block scripts %}<script src="{% static 'js/schedule-pattern.js' %}?v=rotation-confirm-2" defer></script>{% if previous %}<script src="{% static 'js/rotation-dialog.js' %}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+<section class="reporting-page">
+    <form method="post" class="rotation-editor">
+        {% csrf_token %}
+        {% if confirmation %}<input type="hidden" name="confirmation" value="{{ confirmation }}">{% endif %}
+        {% if form.non_field_errors or patterns.non_form_errors %}
+            <div class="rotation-alert" role="alert">
+                <strong>Check the rotation details</strong>
+                {{ form.non_field_errors }}{{ patterns.non_form_errors }}
+            </div>
+        {% endif %}
+        <section class="panel reporting-table-card rotation-details">
+            <header class="report-section-heading"><div>
+                <h1>{% if previous %}Revise {{ previous.name }}{% else %}Rotation details{% endif %}</h1>
+                {% if previous %}<p>Earlier schedules keep their existing pattern.</p>{% endif %}
+            </div></header>
+            <div class="report-form-grid">
+                {% for field in form %}
+                    {% if field.name == 'interns' %}
+                        <fieldset class="rotation-interns">
+                            <legend>{{ field.label }}</legend>
+                            <div class="assignment-options">
+                                {% for option in field %}
+                                    <label>{{ option.tag }}<span>{{ option.choice_label }}</span></label>
+                                {% empty %}<p>No interns available.</p>{% endfor %}
+                            </div>
+                            {{ field.errors }}
+                        </fieldset>
+                    {% else %}
+                        <div class="report-field rotation-{{ field.name }}">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}{{ field.errors }}
+                            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="panel reporting-table-card" data-schedule-pattern>
+            <header class="report-section-heading"><h2>Weekly schedule pattern</h2></header>
+            <div class="pattern-navigation">
+                <div data-week-tabs role="group" aria-label="Schedule week"></div>
+                <button type="button" class="button button-quiet" data-copy-week disabled>Copy previous week</button>
+            </div>
+            {{ patterns.management_form }}
+            <div class="reporting-table-scroll schedule-pattern-scroll">
+                <table class="reporting-table schedule-pattern-table">
+                    <thead><tr><th scope="col">Day</th><th scope="col">Shift</th><th scope="col">Start</th><th scope="col" class="pattern-split">Split (optional)</th><th scope="col">End</th></tr></thead>
+                    <tbody data-pattern-rows>{% for pattern in patterns %}{% include "scheduling/pattern_row.html" %}{% endfor %}</tbody>
+                </table>
+            </div>
+        </section>
+        {% if preview_rows %}
+            <section class="panel reporting-table-card rotation-preview" tabindex="-1">
+                <header class="report-section-heading"><div><h2>Generated pattern preview</h2><p>{{ form.cleaned_data.starts_on|date:"M j, Y" }} – {{ form.cleaned_data.ends_on|date:"M j, Y"|default:"Ongoing" }} · {{ assigned_count }} intern{{ assigned_count|pluralize }} · {% if form.cleaned_data.repetition == "once" %}Does not repeat{% else %}Repeats every {{ form.cleaned_data.weeks }} week{{ form.cleaned_data.weeks|pluralize }}{% endif %}</p></div></header>
+                <div class="reporting-table-scroll">
+                    <table class="reporting-table">
+                        <thead><tr><th scope="col">First cycle date</th><th scope="col">Availability</th><th scope="col">Hours</th></tr></thead>
+                        <tbody>{% for row, day, availability in preview_rows %}
+                            <tr><td>{{ day|date:"D, M j, Y" }} · Week {{ row.week }}</td><td>{% if availability == "holiday" %}<span class="rotation-holiday">Holiday</span>{% else %}{{ availability.label }}{% endif %}</td><td>{% if row.starts_at and availability != "holiday" %}{{ row.starts_at|time:"H:i" }}–{{ row.ends_at|time:"H:i" }}{% else %}—{% endif %}</td></tr>
+                        {% endfor %}</tbody>
+                    </table>
+                </div>
+                {% include "scheduling/rotation_holidays.html" %}
+            </section>
+        {% endif %}
+        <div class="report-form-actions">
+            {% if previous %}{% include "scheduling/delete_trigger.html" with rotation=previous %}{% endif %}
+            <a class="button button-quiet" href="{% url 'scheduling:home' %}?tab=rotations">Cancel</a>
+            <button class="button{% if preview_rows and not form.errors %} button-quiet{% endif %}" name="intent" value="preview">Preview schedule</button>
+            {% if preview_rows and not form.errors %}<button class="button" name="intent" value="save">Save rotation</button>{% endif %}
+        </div>
+    </form>
+</section>
+{% if previous %}{% include "scheduling/delete_rotation.html" with rotation=previous %}{% endif %}
+{% endblock %}

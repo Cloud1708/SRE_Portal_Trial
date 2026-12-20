@@ -1,0 +1,65 @@
+@layer components {
+    html:has(.portal-loader[open]) { overflow: hidden; }
+
+    .portal-loader[open] {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1rem;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        border: 0;
+        background: var(--page);
+        color: var(--heading);
+        text-align: center;
+    }
+
+    .portal-loader-mark {
+        width: clamp(3.75rem, 12vw, 5rem);
+        height: auto;
+        overflow: visible;
+    }
+
+    .portal-loader-ray {
+        color: var(--brand-primary);
+        stroke: currentColor;
+        stroke-width: 5.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .portal-loader-ray-secondary {
+        color: var(--brand-secondary);
+    }
+
+    .portal-loader p {
+        margin: 0;
+        font-size: .95rem;
+        font-weight: 650;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .portal-loader[open] .portal-loader-ray {
+            opacity: .3;
+            animation: portal-loader-ray 1.28s linear infinite;
+        }
+
+        .portal-loader[open] .portal-loader-ray:nth-of-type(2) { animation-delay: 160ms; }
+        .portal-loader[open] .portal-loader-ray:nth-of-type(3) { animation-delay: 320ms; }
+        .portal-loader[open] .portal-loader-ray:nth-of-type(4) { animation-delay: 480ms; }
+        .portal-loader[open] .portal-loader-ray:nth-of-type(5) { animation-delay: 640ms; }
+        .portal-loader[open] .portal-loader-ray:nth-of-type(6) { animation-delay: 800ms; }
+        .portal-loader[open] .portal-loader-ray:nth-of-type(7) { animation-delay: 960ms; }
+        .portal-loader[open] .portal-loader-ray:nth-of-type(8) { animation-delay: 1120ms; }
+    }
+
+    @keyframes portal-loader-ray {
+        0%, 26%, 100% { opacity: .3; }
+        6% { opacity: 1; }
+    }
+}

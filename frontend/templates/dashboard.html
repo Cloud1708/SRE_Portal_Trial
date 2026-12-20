@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'js/freedom-wall.js' %}" defer></script>{% endblock %}
+{% block title %}{% if request.GET.view == 'freedom-wall' %}Freedom Wall{% else %}Home{% endif %} | SRE Intern Portal{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+{% if request.GET.view == 'freedom-wall' %}
+    {% include "freedom_wall.html" %}
+{% else %}
+<div class="dashboard-layout">
+    <header class="welcome-banner">
+        <div class="welcome-content">
+            <h1>{{ greeting }}, {{ greeting_name }}.</h1>
+            <p>Here’s what’s happening in your internship workspace.</p>
+        </div>
+        {% if is_portal_admin %}<span class="welcome-batch">Batch 2026</span>{% endif %}
+        <img class="dashboard-brand-mark welcome-brand-mark" src="{% static 'images/etap-symbol.svg' %}" alt="" width="64" height="64">
+        <span class="welcome-accent" aria-hidden="true"></span>
+    </header>
+
+    <div class="dashboard-primary">
+        {% if task_alerts_enabled %}
+            <section class="dashboard-panel panel" aria-labelledby="my-tasks-heading">
+                <div class="dashboard-panel-heading">
+                    <h2 id="my-tasks-heading">My tasks</h2>
+                    <button type="button" class="button button-quiet" id="enable-task-alerts" hidden>Enable desktop alerts</button>
+                </div>
+                <div id="task-preview">{% include "tasks/preview.html" %}</div>
+            </section>
+        {% endif %}
+        <div class="dashboard-status-grid">
+            <section class="dashboard-panel panel" aria-labelledby="current-activity-title">
+                <h2 id="current-activity-title">
+                    <svg class="dashboard-status-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        {% if is_portal_admin %}
+                            <circle cx="8" cy="6.5" r="2.5"/><path d="M3 16v-1.5a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4V16m.5-12a2.5 2.5 0 0 1 0 5m1 2a3.5 3.5 0 0 1 2.5 3.4V16"/>
+                        {% else %}
+                            <path d="M4 4h5a2 2 0 0 1 2 2v10a2 2 0 0 0-2-2H4zm7 2a2 2 0 0 1 2-2h4v10h-4a2 2 0 0 0-2 2"/>
+                        {% endif %}
+                    </svg>
+                    {% if is_portal_admin %}Intern activity{% elif show_mentees %}Assigned interns{% else %}My internship{% endif %}
+                </h2>
+                {% if is_portal_admin %}
+                    <dl class="dashboard-metrics">
+                        <div><dt>Active intern accounts</dt><dd>{{ account_counts.active }}</dd></div>
+                        <div><dt>Interns with a sign-in in the last 7 days</dt><dd>{{ account_counts.recently_signed_in }}</dd></div>
+                    </dl>
+                {% elif show_mentees %}
+                    <ul class="dashboard-attention-list">
+                        {% for intern in mentored_interns %}
+                            <li>{{ intern.get_full_name|default:intern.username }}</li>
+                        {% empty %}<li>No interns are assigned to you yet.</li>{% endfor %}
+                    </ul>
+                {% elif assigned_mentor %}
+                    <p class="dashboard-empty">Mentor: <strong>{{ assigned_mentor.get_full_name|default:assigned_mentor.username }}</strong>{% if not assigned_mentor.is_active %} (inactive){% endif %}</p>
+                {% else %}
+                    <p class="dashboard-empty">No mentor assigned yet.</p>
+                {% endif %}
+            </section>
+
+            <section class="dashboard-panel panel" aria-labelledby="attention-title">
+                <h2 id="attention-title">
+                    <svg class="dashboard-status-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M4.5 14.5h11c-1.4-1.9-2-3.4-2-6a3.5 3.5 0 0 0-7 0c0 2.6-.6 4.1-2 6zM8.5 16.5a1.5 1.5 0 0 0 3 0"/>
+                    </svg>
+                    Needs attention
+                </h2>
+                {% if is_portal_admin %}
+                    {% if account_counts.awaiting_sign_in %}
+                        <p class="dashboard-empty">{{ account_counts.awaiting_sign_in }} active intern account{{ account_counts.awaiting_sign_in|pluralize }} awaiting first sign-in.</p>
+                        <ul class="dashboard-attention-list">
+                            {% for account in accounts_awaiting_sign_in %}
+                                <li><a href="{% url 'accounts:edit_user' account.pk %}">{{ account.get_full_name|default:account.username }}</a></li>
+                            {% endfor %}
+                        </ul>
+                        {% if account_counts.awaiting_sign_in > 3 %}<a class="dashboard-panel-link" href="{% url 'accounts:home' %}">Open account directory</a>{% endif %}
+                    {% else %}
+                        <p class="dashboard-empty">No active intern accounts are awaiting first sign-in.</p>
+                    {% endif %}
+                {% elif task_alerts_enabled %}
+                    <a class="dashboard-panel-link" href="{% url 'tasks:home' %}?status=pending">Review pending tasks</a>
+                {% else %}
+                    <p class="dashboard-empty">No assigned items require your attention right now.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <section class="dashboard-panel panel" aria-labelledby="recent-activity-title">
+            <div class="dashboard-panel-heading">
+                <h2 id="recent-activity-title">{% if is_portal_admin %}Recent intern activity{% else %}My recent activity{% endif %}</h2>
+                {% if is_portal_admin %}<span class="muted">Last 7 days</span>{% endif %}
+            </div>
+            {% if is_portal_admin %}
+                <form class="dashboard-activity-filters" action="{% url 'dashboard' %}#recent-activity-title" method="get" role="search" aria-label="Search recent intern activity">
+                    <div class="dashboard-activity-search">
+                        <label for="activity-search">Search activity</label>
+                        <input id="activity-search" type="search" name="activity_q" value="{{ activity_query }}" maxlength="100" placeholder="Intern name or activity">
+                    </div>
+                    <div>
+                        <label for="activity-sort">Sort by</label>
+                        <select id="activity-sort" name="activity_sort">
+                            {% for value, label in activity_sort_options %}
+                                <option value="{{ value }}" {% if value == activity_sort %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="button button-quiet" type="submit">Apply</button>
+                    {% if activity_query or activity_sort != 'newest' %}
+                        <a class="dashboard-panel-link" href="{% url 'dashboard' %}#recent-activity-title">Clear</a>
+                    {% endif %}
+                </form>
+            {% endif %}
+            {% if is_portal_admin and recent_activity %}
+                <div class="dashboard-activity-scroll" role="region" aria-labelledby="recent-activity-title" tabindex="0">
+                    <table class="dashboard-activity-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Intern</th>
+                                <th scope="col">Activity</th>
+                                <th scope="col">Date and time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in recent_activity %}
+                                <tr>
+                                    <th scope="row">{{ event.account }}</th>
+                                    <td>{{ event.label }}</td>
+                                    <td><time datetime="{{ event.timestamp|date:'c' }}">{{ event.timestamp|date:"M j, g:i A" }}</time></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% elif recent_activity %}
+                <ol class="dashboard-activity-list">
+                    {% for event in recent_activity %}
+                        <li>
+                            <strong>{{ event.label }}</strong>
+                            <time datetime="{{ event.timestamp|date:'c' }}">{{ event.timestamp|date:"M j, g:i A" }}</time>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% elif activity_query %}
+                <p class="dashboard-empty">No matching activity in the last 7 days.</p>
+            {% else %}
+                <p class="dashboard-empty">No intern sign-ins or new accounts in the last 7 days.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="dashboard-primary">
+    <aside class="announcement-panel" aria-label="Announcements">
+        <div class="announcement-topline"><span class="announcement-label"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="m3 7 11-3v10L3 11zM6 12l1.5 3h2L8 11.5M14 7l2-1v6l-2-1"/></svg>ANNOUNCEMENTS</span><span class="announcement-count">{{ announcement_count }} update{{ announcement_count|pluralize }}</span></div>
+        <div class="announcement-copy">{% if current_announcement %}<h2>{{ current_announcement.notification.title }}</h2><p>{{ current_announcement.notification.message|truncatechars:240 }}</p>{% else %}<h2>Nothing new yet</h2><p>Portal announcements will appear here when available.</p>{% endif %}</div>
+        <img class="dashboard-brand-mark announcement-brand-mark" src="{% static 'images/etap-symbol.svg' %}" alt="" width="64" height="64">
+        <div class="announcement-foot"><span class="announcement-status"></span><a href="{% url 'notifications:home' %}?tab=announcements">View all announcements</a></div>
+    </aside>
+    <aside class="wall-preview" aria-label="Freedom Wall">
+        <header><h2>Freedom Wall</h2><a href="{% url 'dashboard' %}?view=freedom-wall">View all →</a></header>
+        <div id="wall-preview"></div>
+    </aside>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

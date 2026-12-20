@@ -1,0 +1,26 @@
+<form class="report-filters resource-filters" method="get" action="{% url 'resources:home' %}" role="search" aria-label="Find resources">
+    <label for="resource-search">Search resources
+        <input id="resource-search" type="search" name="q" value="{{ query }}" placeholder="Title or description">
+    </label>
+    <label for="resource-type">Type
+        <select id="resource-type" name="kind">
+            <option value="">All types</option>
+            {% for resource_type in resource_kinds %}
+                <option value="{{ resource_type }}" {% if resource_type|lower == kind_filter|lower %}selected{% endif %}>{{ resource_type }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    {% if can_add_resources %}
+        <label for="resource-status">Status
+            <select id="resource-status" name="status">
+                <option value="">All statuses</option>
+                <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+                <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+            </select>
+        </label>
+    {% endif %}
+    <div class="resource-filter-actions">
+        <button class="button button-quiet" type="submit">Apply filters</button>
+        {% if query or kind_filter or status_filter %}<a class="button button-quiet" href="{% url 'resources:home' %}">Clear filters</a>{% endif %}
+    </div>
+</form>
